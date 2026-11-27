@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Christoph Maier
+# SPDX-License-Identifier: Apache-2.0
+# Needs PDK_ROOT and PDK=ihp-sg13g2. The cells here use the same names as the IHP sg13g2_io cells; keep this directory
+# off the path of projects that place the primitive sg13g2_IOPad*.sym symbols.
+source $env(PDK_ROOT)/$env(PDK)/libs.tech/xschem/xschemrc
+append XSCHEM_LIBRARY_PATH :[file dirname [info script]]

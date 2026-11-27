@@ -1,0 +1,7 @@
+sg13g2_IOPadAnalog: 7 devices, ports pad padres vdd vss iovdd iovss, internal nets -
+sg13g2_Clamp_P20N0D: 4 devices, ports iovdd iovss pad, internal nets {'net2': 'net1'}
+sg13g2_Clamp_N20N0D: 3 devices, ports iovss pad, internal nets {'net2': 'net1'}
+sg13g2_DCNDiode: 3 devices, ports anode cathode guard, internal nets -
+sg13g2_DCPDiode: 3 devices, ports anode cathode guard, internal nets -
+sg13g2_SecondaryProtection: 4 devices, ports core minus pad plus, internal nets -
+PASS
