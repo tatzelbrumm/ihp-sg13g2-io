@@ -1,0 +1,10 @@
+* RC test
+V1 in 0 PULSE(0 1 10n 1n 1n 1u 2u)
+R1 in out 1k
+C1 out 0 100p
+.control
+tran 1n 2u
+write rc.raw
+quit
+.endc
+.end
