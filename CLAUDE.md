@@ -10,12 +10,22 @@ It holds the record around the design: notes, run logs, issue drafts. Design dat
 
 - `sudelbuecher/issue_drafts/<topic>/` — drafts of issues for other projects, with their repro material. Drafts are
   not posted; posting is the user's decision. `sudelbuecher/issue_drafts/README.md` lists each one and its status.
-- `sudelbuecher/notes/` — summaries of findings, written by the assistant, never chat logs.
-- `sudelbuecher/pdk_cell_schematics/<cell>/` — reference schematics of PDK cells that IHP ships without schematics,
-  drawn from IHP's netlists and verified against them. Not design data of this project; they move to `master` only
-  if the user wants to descend into them from the design.
+- `sudelbuecher/notes/` — summaries of findings and decisions, written by the assistant. **Not verbatim; never a chat
+  log.**
+- `sudelbuecher/chatlog/` — one verbatim chat log per session, `<date>_<model>_<topic>.md`, indexed in
+  `sudelbuecher/chatlog/README.md` (one link and one sentence per log).
+- `sudelbuecher/chatlog_tools/` — `build_chatlog.py`, `verify_chatlog.py` and `header.md`, copied unchanged from the
+  `sudel_buecher` branch of `claude-cloud-config`.
+- `sudelbuecher/verbatim_chatlog_recovery/verbatim-chatlog-export.md` — how to ask for a log without the request
+  reading as a request for the reasoning (copied).
 
-Chat-log rule: never create a chat log unless the user explicitly asks; when asked, it is verbatim, built by script
-from the session's raw transcript (tools on the `sudel_buecher` branch of `claude-cloud-config`), never retyped.
+Schematics, symbols and netlists are design data and go to `master` (for example `xschem/sg13g2_io_cells/`).
+
+Chat-log rule: never create or append to a chat log unless the user explicitly asks. When asked, it is **verbatim,
+never paraphrased**, extracted by script from the session's raw transcript (`~/.claude/projects/<project>/<id>.jsonl`)
+with `build_chatlog.py`, and checked with `verify_chatlog.py`. User messages and the visible replies go in verbatim,
+and tool calls as `*[ ]*` summaries. **The internal reasoning stays out**, and the check confirms that no 40-character
+window of it is in the log. The raw transcript itself is never pushed, because it contains the reasoning. Copy it aside
+first, since context compaction rewrites it. If there is no raw transcript, say so instead of reconstructing a log.
 
 Setup: `git fetch origin sudel_buecher && git worktree add ../ihp-sg13g2-io_sudelbuecher sudel_buecher`.
