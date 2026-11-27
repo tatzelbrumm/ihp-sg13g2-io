@@ -1,0 +1,11 @@
+sg13g2_IOPadAnalog: 7 devices, ports pad padres vdd vss iovdd iovss, internal nets -
+sg13g2_Clamp_P20N0D: 4 devices, ports iovdd iovss pad, internal nets {'net2': 'net1'}
+sg13g2_Clamp_N20N0D: 3 devices, ports iovss pad, internal nets {'net2': 'net1'}
+sg13g2_DCNDiode: 3 devices, ports anode cathode guard, internal nets -
+sg13g2_DCPDiode: 3 devices, ports anode cathode guard, internal nets -
+sg13g2_SecondaryProtection: 4 devices, ports core minus pad plus, internal nets -
+sg13g2_IOPadIOVdd: 5 devices, ports vdd vss iovdd iovss, internal nets {'net4': 'net2', 'net1': 'net1'}
+sg13g2_Clamp_N43N43D4R: 174 devices, ports gate iovss pad, internal nets -
+sg13g2_RCClampResistor: 26 devices, ports pin1 pin2, internal nets {'net1': 'net1', 'net2': 'net2', 'net10': 'net10', 'net11': 'net11', 'net12': 'net12', 'net13': 'net13', 'net14': 'net14', 'net15': 'net15', 'net16': 'net16', 'net17': 'net17', 'net18': 'net18', 'net19': 'net19', 'net20': 'net20', 'net3': 'net3', 'net21': 'net21', 'net22': 'net22', 'net23': 'net23', 'net24': 'net24', 'net25': 'net25', 'net4': 'net4', 'net5': 'net5', 'net6': 'net6', 'net7': 'net7', 'net8': 'net8', 'net9': 'net9'}
+sg13g2_RCClampInverter: 6 devices, ports out in iovss supply, internal nets -
+PASS
