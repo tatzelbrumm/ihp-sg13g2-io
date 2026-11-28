@@ -47,7 +47,7 @@ after every gesture:
 | Ctrl+right-drag in plot area / left of Y axis | — | X / Y range zoom |
 
 Repro script (Xvfb + xdotool, reads the graph attributes back through a small Tcl driver) and its full output:
-https://github.com/tatzelbrumm/ihp-sg13g2-io/tree/sudel_buecher/sudelbuecher/issue_drafts/xschem_graph_ctrl_key
+https://github.com/tatzelbrumm/ihp-sg13g2-io/tree/master/xschem/tests/graph_ctrl_key_repro
 
 So xschem behaves as `graph_use_ctrl_key` is documented to. What's missing is any way for a user to find out that
 the mode is on.

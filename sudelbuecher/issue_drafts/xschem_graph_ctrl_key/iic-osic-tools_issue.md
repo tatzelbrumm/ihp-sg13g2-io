@@ -38,7 +38,7 @@ The system-wide `xschemrc` had the three blocks that `install.sh` appends, copie
 | `Ctrl+f`, `Ctrl+Up`, Ctrl+right-drag | work | work |
 
 Repro script and full output:
-https://github.com/tatzelbrumm/ihp-sg13g2-io/tree/sudel_buecher/sudelbuecher/issue_drafts/xschem_graph_ctrl_key
+https://github.com/tatzelbrumm/ihp-sg13g2-io/tree/master/xschem/tests/graph_ctrl_key_repro
 (`./repro.sh stock` shows `graph_use_ctrl_key=1` inside the 2026.10 container; `./repro.sh userfix` shows the line
 below restoring 0.)
 

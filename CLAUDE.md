@@ -8,8 +8,9 @@ Orphan branch (no history in common with `master`), checked out as a git worktre
 It holds the record around the design: notes, run logs, issue drafts. Design data (schematics, layouts) stays on
 `master`. The same scheme as the `sudel_buecher` branch of `tatzelbrumm/claude-cloud-config`.
 
-- `sudelbuecher/issue_drafts/<topic>/` — drafts of issues for other projects, with their repro material. Drafts are
-  not posted; posting is the user's decision. `sudelbuecher/issue_drafts/README.md` lists each one and its status.
+- `sudelbuecher/issue_drafts/<topic>/` — drafts of issues for other projects. Drafts are not posted; posting is the
+  user's decision. `sudelbuecher/issue_drafts/README.md` lists each one and its status. Their repro material (scripts,
+  schematics, netlists) lives on `master`, e.g. `xschem/tests/graph_ctrl_key_repro/`.
 - `sudelbuecher/notes/` — summaries of findings and decisions, written by the assistant. **Not verbatim; never a chat
   log.**
 - `sudelbuecher/chatlog/` — one verbatim chat log per session, `<date>_<model>_<topic>.md`, indexed in
@@ -19,7 +20,8 @@ It holds the record around the design: notes, run logs, issue drafts. Design dat
 - `sudelbuecher/verbatim_chatlog_recovery/verbatim-chatlog-export.md` — how to ask for a log without the request
   reading as a request for the reasoning (copied).
 
-Schematics, symbols and netlists are design data and go to `master` (for example `xschem/sg13g2_io_cells/`).
+Schematics, symbols, netlists and scripts that run them go to `master`, never here. This branch holds comments:
+notes, issue drafts and chat logs.
 
 Chat-log rule: never create or append to a chat log unless the user explicitly asks. When asked, it is **verbatim,
 never paraphrased**, extracted by script from the session's raw transcript (`~/.claude/projects/<project>/<id>.jsonl`)
