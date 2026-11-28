@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Christoph Maier
 # SPDX-License-Identifier: Apache-2.0
-"""Compares xschem's netlist of these sheets with IHP's sg13g2_io.spice, subcircuit by subcircuit and device by
+"""Compares xschem netlists of IHP's sg13g2_io schematics (libs.ref/sg13g2_io/sch/xschem, PDK of IIC-OSIC-TOOLS
+2026.11) with IHP's netlist libs.ref/sg13g2_io/spice/sg13g2_io.spice, cell by cell and device by device: port order,
+model, terminals (ports by name, internal nets through a one-to-one map), parameters by value (m=1 is the default and
+may be absent). Netlist a pad with  xschem -n -s -q -x --tcl 'set top_is_subckt 1' -o <dir> <pad>.sch
+usage: check.py <sg13g2_io.spice> <xschem netlist> [<xschem netlist> ...] ; exit 1 on a difference"""Compares xschem's netlist of these sheets with IHP's sg13g2_io.spice, subcircuit by subcircuit and device by
 device: port order, model, terminals (ports by name, internal nets through a one-to-one map), parameters by value
-(m=1 is the default and may be absent). usage: check.py <sg13g2_io.spice> <xschem netlist> [<xschem netlist> ...] ; exit 1 on a difference"""
+(m=1 is the default and may be absent). usage: check.py <sg13g2_io.spice> <xschem netlist> [<xschem netlist> ...] ; exit 1 on a difference"""Compares xschem netlists of IHP's sg13g2_io schematics (libs.ref/sg13g2_io/sch/xschem, PDK of IIC-OSIC-TOOLS
+2026.11) with IHP's netlist libs.ref/sg13g2_io/spice/sg13g2_io.spice, cell by cell and device by device: port order,
+model, terminals (ports by name, internal nets through a one-to-one map), parameters by value (m=1 is the default and
+may be absent). Netlist a pad with  xschem -n -s -q -x --tcl 'set top_is_subckt 1' -o <dir> <pad>.sch
+usage: check.py <sg13g2_io.spice> <xschem netlist> [<xschem netlist> ...] ; exit 1 on a difference"""
 import re, sys
 CELLS = ['sg13g2_IOPadAnalog', 'sg13g2_Clamp_P20N0D', 'sg13g2_Clamp_N20N0D', 'sg13g2_DCNDiode', 'sg13g2_DCPDiode',
          'sg13g2_SecondaryProtection', 'sg13g2_IOPadIOVdd', 'sg13g2_Clamp_N43N43D4R', 'sg13g2_RCClampResistor',

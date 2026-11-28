@@ -52,15 +52,9 @@ T {VDD isn't used for this test,
 T {outside IC} 1730 -500 1 0 0.4 0.4 {}
 T {inside IC} 1770 -500 1 0 0.4 0.4 {}
 N 1430 -300 1500 -300 {lab=#net1}
-N 1890 -240 1890 -210 {lab=GND}
 N 1400 -360 1400 -340 {lab=vswitch}
 N 1380 -360 1380 -340 {lab=GND}
 N 1340 -360 1380 -360 {lab=GND}
-N 1870 -240 1890 -240 {lab=GND}
-N 1890 -280 1890 -240 {lab=GND}
-N 1870 -280 1890 -280 {lab=GND}
-N 1870 -260 2110 -260 {lab=iovdd}
-N 1870 -300 1930 -300 {lab=vdd}
 N 1040 -300 1150 -300 {lab=esd_precharge}
 N 1210 -300 1370 -300 {lab=esd}
 N 1560 -300 1640 -300 {lab=iovdd}
@@ -109,7 +103,6 @@ value="
 .include diodes.lib
 
 .include sg13g2_stdcell.spice
-.include sg13g2_io.spi
 
 * IHP's IO library uses sub! for implicit substrate connections...
 .global sub!
@@ -125,7 +118,7 @@ simulator=ngspice
 only_toplevel=false 
 value="
 .option chgtol=1e-11
-.option method=gear
+.option method=trap
 .save all
 .probe i(c1)
 .control
@@ -150,7 +143,7 @@ C {lab_pin.sym} 2010 -420 0 1 {name=p7 lab=vdd}
 C {switch_ngspice.sym} 1400 -300 1 0 {name=S1 model=SWITCH}
 C {lab_pin.sym} 1400 -360 0 1 {name=p9 lab=vswitch}
 C {gnd.sym} 1340 -360 0 0 {name=l7 lab=GND}
-C {sg13g2_IOPadIOVdd.sym} 1760 -270 0 0 {name=x2}
+C {sg13g2_IOPadIOVdd.sym} 1870 -300 1 0 {name=x2}
 C {gnd.sym} 1060 -240 0 0 {name=l9 lab=GND}
 C {vsource.sym} 1060 -270 0 0 {name=V4 value=2000 savecurrent=false
 }
@@ -163,7 +156,7 @@ value=100MEG
 footprint=1206
 device=resistor
 m=1}
-C {lab_pin.sym} 1930 -300 0 1 {name=p4 lab=vdd}
+C {lab_pin.sym} 1930 -280 0 1 {name=p4 lab=vdd}
 C {res.sym} 2080 -230 0 0 {name=R2
 value=1MEG
 footprint=1206
@@ -198,7 +191,6 @@ value="tcleval(
 .include $::MODELS_XYCE/diodes.lib
 
 .include $::env(PDKPATH)/libs.ref/$::env(STD_CELL_LIBRARY)/spice/sg13g2_stdcell.spice
-.include $::env(PDKPATH)/libs.ref/sg13g2_io/spice/sg13g2_io.spi
 
 * IHP's IO library uses sub! for implicit substrate connections...
 .global sub!
@@ -225,3 +217,11 @@ set sim(spice,default) 3
 xschem netlist
 simulate
 "}
+N 1890 -300 1890 -210 {lab=GND}
+N 1870 -300 1890 -300 {lab=GND}
+N 1870 -260 1890 -260 {lab=GND}
+N 1870 -280 1930 -280 {lab=vdd}
+N 1870 -240 1950 -240 {lab=iovdd}
+N 1950 -240 1950 -260 {lab=iovdd}
+N 1950 -260 2110 -260 {lab=iovdd}
+C {lab_pin.sym} 1640 -300 0 1 {name=p11 lab=iovdd}

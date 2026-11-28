@@ -49,29 +49,15 @@ logy=0
 color=4
 node="I_ESD (A); 0 i(c1) -"}
 T {VDD isn't used for this test,
- but give it a sane value anyway} 1920 -480 0 0 0.3 0.3 {}
+ but give it a sane value anyway} 1960 -480 0 0 0.3 0.3 {}
 T {outside IC} 1730 -500 1 0 0.4 0.4 {}
 T {inside IC} 1770 -500 1 0 0.4 0.4 {}
 N 1560 -300 1640 -300 {lab=pad}
 N 1430 -300 1500 -300 {lab=#net1}
-N 1870 -250 1890 -250 {lab=GND}
-N 1890 -250 1890 -210 {lab=GND}
-N 1870 -210 1890 -210 {lab=GND}
-N 1890 -70 1890 -40 {lab=GND}
 N 1870 -300 2150 -300 {lab=padres}
-N 1870 -270 1930 -270 {lab=vdd}
-N 1870 -230 1910 -230 {lab=iovdd}
 N 1400 -360 1400 -340 {lab=vswitch}
 N 1380 -360 1380 -340 {lab=GND}
 N 1340 -360 1380 -360 {lab=GND}
-N 1870 -70 1890 -70 {lab=GND}
-N 1890 -110 1890 -70 {lab=GND}
-N 1870 -110 1890 -110 {lab=GND}
-N 1890 -210 1890 -110 {lab=GND}
-N 1870 -90 1910 -90 {lab=iovdd}
-N 1910 -230 1910 -90 {lab=iovdd}
-N 1870 -130 1930 -130 {lab=vdd}
-N 1930 -270 1930 -130 {lab=vdd}
 N 1910 -90 1930 -90 {lab=iovdd}
 N 1490 -130 1550 -130 {lab=iovdd_ext}
 N 1610 -130 1640 -130 {lab=iovdd}
@@ -122,7 +108,6 @@ value="
 .include diodes.lib
 
 .include sg13g2_stdcell.spice
-.include sg13g2_io.spi
 
 * IHP's IO library uses sub! for implicit substrate connections...
 .global sub!
@@ -137,7 +122,7 @@ C {simulator_commands_shown.sym} 220 -770 0 0 {name=Simulator1
 simulator=ngspice
 only_toplevel=false 
 value=".option chgtol=1e-11
-.option method=gear
+.option method=trap
 .save all
 .probe i(c1)
 .control
@@ -156,7 +141,7 @@ tclcommand="xschem raw_read $netlist_dir/esd_test_iopadanalog.raw tran"
 }
 C {lab_pin.sym} 1300 -300 1 0 {name=p1 sig_type=std_logic lab=esd}
 C {lab_pin.sym} 1600 -300 1 0 {name=p2 sig_type=std_logic lab=pad}
-C {sg13g2_IOPadAnalog.sym} 1790 -300 0 0 {name=x1}
+C {sg13g2_IOPadAnalog.sym} 1800 -390 0 1 {name=x1}
 C {gnd.sym} 2010 -360 0 0 {name=l3 lab=GND}
 C {vsource.sym} 2010 -390 0 0 {name=V1 value=1.2 savecurrent=false}
 C {lab_pin.sym} 1930 -90 0 1 {name=p3 lab=iovdd}
@@ -173,7 +158,7 @@ C {switch_ngspice.sym} 1400 -300 1 0 {name=S1 model=SWITCH
 }
 C {lab_pin.sym} 1400 -360 0 1 {name=p9 lab=vswitch}
 C {gnd.sym} 1340 -360 0 0 {name=l7 lab=GND}
-C {sg13g2_IOPadIOVdd.sym} 1760 -100 0 0 {name=x2}
+C {sg13g2_IOPadIOVdd.sym} 1870 -130 1 0 {name=x2}
 C {gnd.sym} 1510 -70 0 0 {name=l4 lab=GND}
 C {vsource.sym} 1510 -100 0 0 {name=V2 value=3.3 savecurrent=false
 }
@@ -223,7 +208,6 @@ value="tcleval(
 .include $::MODELS_XYCE/diodes.lib
 
 .include $::env(PDKPATH)/libs.ref/$::env(STD_CELL_LIBRARY)/spice/sg13g2_stdcell.spice
-.include $::env(PDKPATH)/libs.ref/sg13g2_io/spice/sg13g2_io.spi
 
 * IHP's IO library uses sub! for implicit substrate connections...
 .global sub!
@@ -250,3 +234,20 @@ set sim(spice,default) 3
 xschem netlist
 simulate
 "}
+N 1860 -300 1870 -300 {lab=padres}
+N 1890 -450 1890 -40 {lab=GND}
+N 1910 -470 1910 -70 {lab=iovdd}
+N 1930 -430 1930 -110 {lab=vdd}
+N 1700 -390 1700 -470 {lab=iovdd}
+N 1700 -470 1910 -470 {lab=iovdd}
+N 1720 -390 1720 -450 {lab=GND}
+N 1720 -450 1890 -450 {lab=GND}
+N 1780 -390 1780 -430 {lab=vdd}
+N 1780 -430 1930 -430 {lab=vdd}
+N 1800 -390 1800 -410 {lab=GND}
+N 1800 -410 1890 -410 {lab=GND}
+N 1870 -130 1890 -130 {lab=GND}
+N 1870 -110 1930 -110 {lab=vdd}
+N 1870 -90 1890 -90 {lab=GND}
+N 1870 -70 1910 -70 {lab=iovdd}
+C {lab_pin.sym} 1640 -130 0 1 {name=p11 lab=iovdd}
