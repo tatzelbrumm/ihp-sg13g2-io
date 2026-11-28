@@ -21,8 +21,7 @@ The primitive symbols `xschem/sg13g2_IOPad*.sym` on `master` (2026-03) write the
 2026.10, `esd_test_iopadanalog` gives `x1 GND vdd GND iovdd pad padres sg13g2_IOPadAnalog`. The current subcircuit
 receives this as pad=GND, padres=vdd, vdd=GND, vss=iovdd, iovdd=pad, iovss=padres. In `esd_test_iovdd`, the cell's
 iovdd lands on GND and its iovss on the testbench's iovdd. The simulations run, but the pulse goes into the wrong pins.
-Not fixed yet: that is the user's decision. The fix is a new pin order in the six `format=` lines, or IHP's symbols
-(see below).
+Fixed on 2026-11-28 by adopting 2026.11 (see the last section).
 
 ## Where the ESD-relevant models are
 
@@ -48,7 +47,12 @@ Not fixed yet: that is the user's decision. The fix is a new pin order in the si
   elsewhere, so `x1` ends up on floating nets `net3…net6`, with both pad pins on `padres`.
 - Compared with `check.py`, IHP's schematics equal IHP's netlist in topology. They differ in three ways: a different
   port order in every cell (e.g. IOPadAnalog `vss vdd padres pad iovss iovdd`), no `ad/as/pd/ps` on the 220 MOSFETs,
-  and `mm_ok=1`.
+  and `mm_ok=1`. The missing junction sizes make no difference: the `sg13_hv_*` subcircuits compute them with the
+  same pre-layout formula that produced IHP's netlist values, and the RC-clamp testbench gives identical results to
+  the last printed digit either way. (A remark on 2026-11-27 that this was worth an issue to IHP was wrong.)
+- IHP's primitive pad symbols in `libs.tech/xschem/sg13g2_io/` (2026-09-15), used by IHP's own
+  `sg13g2_tests/sg13g2_IOPad_tb.sch`, still write the pre-May pin order. That testbench is miswired the same way.
+  Issue draft in `../issue_drafts/ihp_io_symbol_pin_order/`.
 - `diodes.lib`: the antenna diodes are now level 3 with corrected breakdown. At 12 V reverse, the pad's `dantenna`
   passes 54 µA (2026.10: 3.0 µA, the same for any size; breakdown current didn't scale with area). Forward current is
   unchanged. Instance `l`/`w` were honored in both versions.
@@ -58,10 +62,23 @@ Not fixed yet: that is the user's decision. The fix is a new pin order in the si
 - Unrelated to the analog pads: LibreLane PAD_LIBS for the 1.5 V corners, `.lib` Liberty files removed (only
   `.lib.gz`), LibMan renamed DOOR, klayout-pex 0.11.1.
 
+## Adapted to 2026.11 (2026-11-28)
+
+- The project's six primitive pad symbols are removed. `esd_test_iopadanalog` and `esd_test_iovdd` place IHP's
+  hierarchical symbols (bare names, from `libs.ref/sg13g2_io/sym/xschem`), rewired, without `.include sg13g2_io.spi`.
+  The netlist against PDK `63b8b4c4` gives `x1 GND vdd padres pad GND iovdd` (IHP's order: vss vdd padres pad iovss
+  iovdd) and `x2 GND vdd GND iovdd` (vss vdd iovss iovdd). The rest of both netlists is unchanged. The testbenches
+  need 2026.11 or later.
+- With correct wiring, the RC-clamp testbench doesn't converge with Gear (timestep too small at the clamp's RC node
+  when the switch closes). It does converge with trap, and it fails with Gear in the same way with IHP's netlist or
+  with the 2026.10 models. Both testbenches now use `method=trap`. On the Analog pad, Gear and trap agree to 0.3 %.
+- ngspice-47, PDK `63b8b4c4`: peak discharge current −1.31 A in both. IOPadAnalog: pad 17.8 V, padres 15.9 V peak.
+  IOPadIOVdd: iovdd 8.05 V peak, below 6 V after 82 ns, 1.90 V at 1.9 µs.
+- My redrawn pad schematics (`xschem/sg13g2_io_cells/`, committed on 2026-11-27) are removed from `master` in favour of
+  IHP's. `xschem/sg13g2_io_check/` keeps the checker and its comparison of IHP's schematics with the netlist.
+
 ## Delivered
 
-- `master`, `xschem/sg13g2_io_cells/`: schematics and symbols of `IOPadAnalog` and `IOPadIOVdd` with all their
-  subcells, drawn from IHP's netlist. `check.py` passes for all ten cells. The README there covers the comparison
-  with IHP's own views.
+- `master`: the testbenches adapted to 2026.11 (see above), `xschem/sg13g2_io_check/`.
 - This branch, `issue_drafts/xschem_graph_ctrl_key/`: issue drafts for xschem and IIC-OSIC-TOOLS (graph commands
   need Ctrl in 2026.10), not posted.
