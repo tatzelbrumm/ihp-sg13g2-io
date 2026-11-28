@@ -77,6 +77,30 @@ Fixed on 2026-11-28 by adopting 2026.11 (see the last section).
 - My redrawn pad schematics (`xschem/sg13g2_io_cells/`, committed on 2026-11-27) are removed from `master` in favour of
   IHP's. `xschem/sg13g2_io_check/` keeps the checker and its comparison of IHP's schematics with the netlist.
 
+## Xyce (2026-11-28)
+
+Built in this cloud container like IIC-OSIC-TOOLS 2026.11 (`_build/images/xyce`): ADMS, Trilinos 12.12.1, Xyce
+7.10.0 with MPI. That took about 25 min on 4 cores, plus 2 min for the PDK's `adms-compile-va.sh`
+(`Xyce_Plugin_PSP103_VA.so`, `_r3_cmc.so`, `_mosvar.so`). Both testbenches run unchanged with the Xyce launcher
+command they already contain.
+
+| | ngspice-47 | Xyce 7.10 |
+|---|---|---|
+| IOPadAnalog peak current | −1.310 A | −1.315 A |
+| IOPadAnalog peak pad / padres | 17.8 V / 15.9 V | 4.59 V / 4.58 V |
+| IOPadAnalog pad at 1.9 µs | 3.5 V | 3.7 V |
+| IOPadIOVdd peak current | −1.314 A | −1.312 A |
+| IOPadIOVdd peak iovdd | 8.05 V | 8.53 V |
+| iovdd below 6 V after | 82 ns | 83 ns |
+| iovdd at 1.9 µs | 1.90 V | 2.87 V |
+
+The difference in pad voltage comes from IHP's model cards, not from the simulators. The ngspice card of the HV
+MOSFETs always has the PSP junction, well and bulk resistances (`rjundo/rjunso = 5000·l/w`, `rwello`, `rbulko`); the
+Xyce card multiplies them by `rfmode` (default 0). The P clamp's drain junction, forward biased when the pad is above
+iovdd, therefore has series resistance in ngspice and none in Xyce. With those four parameters zeroed, ngspice
+reproduces Xyce to four digits (pad at 4.5/5/10 V: 0.997/2.989/22.97 A). Neither card is calibrated for ESD. Issue
+draft: `../issue_drafts/ihp_xyce_ngspice_moshv_resistances/`.
+
 ## Delivered
 
 - `master`: the testbenches adapted to 2026.11 (see above), `xschem/sg13g2_io_check/`.

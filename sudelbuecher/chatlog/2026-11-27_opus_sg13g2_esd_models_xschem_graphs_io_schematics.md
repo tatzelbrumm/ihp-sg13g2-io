@@ -2,10 +2,10 @@
 SPDX-FileCopyrightText: 2026 Christoph Maier
 SPDX-License-Identifier: Apache-2.0
 -->
-# Opus 5.5: sg13g2 environment prompt, ESD models, xschem graph keys, IO pad schematics (2026-11-27)
+# Opus 5.5: sg13g2 environment prompt, ESD models, xschem graph keys, IO pads on IIC-OSIC-TOOLS 2026.11, Xyce (2026-11-27 to 2026-11-28)
 
 
-- **Session:** Claude Code cloud session https://claude.ai/code/session_01XU3KH9LtEnP8qqWKvEqbDM (transcript `29f8f049-061e-5161-aecc-f18d4ac86917`), model Opus 5.5. Built 2026-11-27 23:53 UTC; rebuild it to extend it.
+- **Session:** Claude Code cloud session https://claude.ai/code/session_01XU3KH9LtEnP8qqWKvEqbDM (transcript `29f8f049-061e-5161-aecc-f18d4ac86917`), model Opus 5.5. Built 2026-11-28 00:30 UTC; rebuild it to extend it.
 - **Branches:** `tatzelbrumm/ihp-sg13g2-io` `master` (schematics in `xschem/sg13g2_io_cells/`), notes and this log on `sudel_buecher`. Notes: `sudelbuecher/notes/2026-11-27_io_pad_port_order_esd_models_iic_2026.11.md`.
 - **What is verbatim:** Christoph's messages (as **User**) and the assistant's visible replies, as written.
   - Tool calls appear as `*[ ]*` summaries: action and observable result only (errors and refusals noted).
@@ -560,8 +560,386 @@ Now the notes file with this session's findings.
 
 Now I'll build the chat log from the raw transcript with the copied tools, and verify that every message is present and none of the reasoning is.
 
-*[Bash: Build and verify the verbatim chat log of this session.]*
+*[Bash: Build and verify the verbatim chat log of this session.  
+Bash: Check the log for private data, write the index, commit and push.]*
+
+**Assistant:**
+
+I drew the IOVdd RC clamp. Its schematics, symbols and verification netlists are on `master` with the Analog pad, and all ten cells match IHP's netlist device by device. `sudel_buecher` now holds only notes, issue drafts and the chat log. Before any of that matters, though, your two ESD testbenches have been simulating miswired pads.
+
+## Your ESD testbenches are miswired
+
+In its IO update of 2026-05-19, IHP changed the pin order of the pad cells. Your pad symbols, from March 2026, still use the old order.
+
+- **`esd_test_iopadanalog`:** your symbol writes `x1 GND vdd GND iovdd pad padres`. The current cell reads that as iovdd=pad and iovss=padres, so the ESD pulse lands on the pad's iovdd pin.
+- **`esd_test_iovdd`:** the cell's iovdd ends up on GND and its iovss on your iovdd net.
+
+Both simulations run, but the results don't describe the pads. To check your container:
+
+```bash
+grep '^.subckt sg13g2_IOPadAnalog' $PDK_ROOT/ihp-sg13g2/libs.ref/sg13g2_io/spice/sg13g2_io.spi
+```
+
+## Where things are
+
+**On `master`:** the drawings are in `xschem/sg13g2_io_cells/`.
+- The RC clamp consists of:
+  - a chain of 26 resistors of 5.24 kΩ each, about 136 kΩ;
+  - two MOS capacitors;
+  - an inverter;
+  - 172 HV NMOS in parallel, drawn as one vector instance.
+- The README there explains how to regenerate and re-check them.
+- The automatic check also caught one silent net merge I had drawn, which I fixed.
+
+**On `sudel_buecher`:**
+- **Notes:** a summary of this session's findings, in `notes/`.
+- **Chat log:** I copied the chat-log tools from `claude-cloud-config` unchanged and built the log of this session from its raw transcript. It contains your messages and my visible replies verbatim, and tool calls as one-line summaries.
+- **No reasoning:** the internal reasoning stays out, which is what the `claude-cloud-config` docs give as the way to avoid the "reasoning extraction" stop. The verify script confirms all 40 messages are present and none of the reasoning is. The raw transcript itself isn't pushed.
+- **Not yet in the log:** this reply. Rebuild the log to extend it.
+
+## What IIC-OSIC-TOOLS 2026.11 changes for sg13g2
+
+- **IHP now ships its own xschem schematics of all IO cells.** The PDK puts them on the xschem library path ahead of your project, and they have the same names as your pad symbols. Netlisted against that PDK, your testbenches pick up IHP's symbols, whose pins sit elsewhere: `x1` connects to floating nets, with both pad pins on `padres`.
+- **IHP's schematics match its netlist in topology**, with three differences:
+  - a different pin order in every cell;
+  - no `ad/as/pd/ps` on the 220 MOSFETs, so the model estimates the drain junctions that carry the ESD current;
+  - `mm_ok=1` on the devices.
+- **The antenna-diode models changed.** I measured with ngspice: at 12 V reverse, the pad diode now passes 54 µA instead of 3 µA. At ESD current levels these diodes still don't matter.
+- **The resistor and HBT models also changed.** The IO netlist itself is the same as in 2026.10.
+- **The xschem graph keys still need Ctrl.**
+
+## Decision for you
+
+How should I fix the pad symbols on `master`? I'd recommend the second option.
+1. **Change the pin order** in your six `xschem/sg13g2_IOPad*.sym`. That's a one-line `format=` change each, and it fixes 2026.10.
+2. **Option 1 plus renaming** them (e.g. `iopad_*`), so that 2026.11 doesn't swap in IHP's symbols. Your testbenches would need to point at the new names.
+3. **Switch the testbenches to IHP's symbols**, which only exist from 2026.11 on.
+
+## Turn 6 (2026-11-27 23:55 UTC)
+
+**User:**
+
+So, are you telling me I should upgrade to 2026.11, and you were just reinventing wheels with symbols and schematics for 2026.10?
+We should adapt to 2026.11.
+Not sure if claude-cloud-config should support both versions.
+
+**Assistant:**
+
+Partly, yes. I should have checked IHP's PDK history before drawing. Let me first see what moving `claude-cloud-config` to 2026.11 would involve, so I answer that part from the actual tool versions.
+
+*[Bash: Compare tool pins between IIC-OSIC-TOOLS 2026.10 and 2026.11.]*
+
+**Assistant:**
+
+Mostly yes. IHP added its own schematics and symbols of all IO cells to the PDK on 2026-11-03, and IIC-OSIC-TOOLS 2026.11 ships them. I drew mine for 2026.10 without first checking IHP's recent changes. For your purpose, descending into the pads in xschem, mine duplicate IHP's.
+
+Mine differ from IHP's in one way: they reproduce IHP's netlist exactly, including the drain/source junction sizes (`ad/as/pd/ps`) on the MOSFETs. IHP's schematics leave those out, so the model estimates the junctions. In an ESD simulation those junctions carry the current. That's worth reporting to IHP, but it isn't a reason to keep a parallel set of schematics.
+
+I agree: adapt to 2026.11.
+
+## ihp-sg13g2-io under 2026.11
+
+Your testbenches don't work as they stand under either version:
+- **2026.10:** your symbols use the old pin order, so the pads are miswired.
+- **2026.11:** IHP's symbols shadow yours, and their pins don't line up with your wires, so the pads float.
+
+The adaptation would be:
+1. Delete your six primitive `sg13g2_IOPad*.sym`, so that IHP's symbols are used.
+2. Rewire the pad instances in both testbenches to IHP's pin positions.
+3. Drop `.include sg13g2_io.spi` from the ngspice and Xyce blocks. With hierarchical symbols, xschem writes the subcircuits into the netlist itself.
+4. Remove my `xschem/sg13g2_io_cells/` from `master`. I'd keep `check.py` as a tool to compare IHP's schematics against IHP's netlist.
+5. Verify by netlisting against the 2026.11 PDK tree (`63b8b4c4`), which I have here, and checking that every pad pin lands on the intended net.
+
+## claude-cloud-config
+
+I wouldn't maintain two versions in parallel. Each needs its own prebuilt tool archive of about 100 MB, its own PDK pin and its own testing. Instead:
+- **Tag** the current `main` as `iic-2026.10`. The generated setup scripts already carry `REV=main`, so anyone who needs 2026.10 sets `REV=iic-2026.10`, and that keeps working.
+- **Move `main` to 2026.11.** That means rebuilding the tool archive once, from source, in a cloud session; the recipe is already in the repo. The changes:
+
+| item | 2026.10 | 2026.11 |
+|---|---|---|
+| xschem | `d76e6cc7` | `f36d748b` |
+| magic | 8.3.685 | 8.3.706 |
+| netgen | 1.5.324 | 1.5.332 |
+| OpenVAF | `dd05b5e2` | `aec93673` |
+| ngspice | ngspice-47 | ngspice-47 (unchanged) |
+| KLayout | 0.30.12 | 0.30.14 |
+| klayout-pex | 0.6.8 | 0.11.1 |
+| CACE | 2.11.0 | 2.13.0 |
+| IHP PDK | `df4c5054` | `63b8b4c4`, OSDI models recompiled |
+
+The gf180mcuD script already builds magic 8.3.706 and netgen 1.5.332 from source, so part of this exists.
+
+Shall I start with the ihp-sg13g2-io adaptation (steps 1–5) now? The claude-cloud-config rebuild is bigger. I'd do it in a separate session with a prompt along the lines we discussed at the start, unless you want it here.
+
+## Turn 7 (2026-11-27 23:56 UTC)
+
+**User:**
+
+No fault of yours for following my outdated instructions.
+
+**Assistant:**
+
+Thanks. One thing came out of the detour that's still useful: IHP's new schematics leave out the drain/source junction sizes that their netlist carries. That's worth an issue to IHP, and the check script can show it.
+
+Two decisions are still open:
+1. **ihp-sg13g2-io:** shall I adapt the two testbenches to 2026.11 now? That means using IHP's pad symbols, rewiring the pad instances, dropping `.include sg13g2_io.spi`, and removing my `xschem/sg13g2_io_cells/` but keeping `check.py`.
+2. **claude-cloud-config:** shall I tag `main` as `iic-2026.10` and move it to 2026.11? I'd do the rebuild in a separate session, from a prompt I'd draft for you here, or in this one if you prefer.
+
+## Turn 8 (2026-11-27 23:58 UTC)
+
+**User:**
+
+go ahead with 1 if you can run the updated version in your environment, draft the prompt for 2
+
+**Assistant:**
+
+I can run ngspice-47 here, which is the version 2026.11 ships, against the 2026.11 PDK (`63b8b4c4`). xschem here is the 2026.10 build (`d76e6cc7`, not 2026.11's `f36d748b`), which should only matter for the GUI. Xyce isn't installed, so I can't run the Xyce half of your testbenches.
+
+First I'll complete the 2026.11 PDK tree here and check whether the OSDI models need recompiling.
+
+*[Bash: Check Verilog-A changes and fetch ngspice setup of the 2026.11 PDK.  
+Result: error (Exit code 2).]*
+
+**Assistant:**
+
+The Verilog-A sources haven't changed between the two commits, so the prebuilt OSDI models of 2026.10 are valid for 2026.11. Now the rest of `.spiceinit`, which loads them.
+
+*[Bash: Read the OSDI loading part of .spiceinit and list prebuilt OSDI files.  
+Bash: Compare pin geometry of IHP's and the user's pad symbols and their placement.  
+Bash: Render the user's two testbenches as they are (2026.10 PDK tree).  
+Read `/tmp/claude-0/-home-user/29f8f049-061e-5161-aecc-f18d4ac86917/scratchpad/render/old_esd_test_iopadanalog.png`.  
+Read `/tmp/claude-0/-home-user/29f8f049-061e-5161-aecc-f18d4ac86917/scratchpad/render/old_esd_test_iovdd.png`.  
+Bash: Read IHP's two pad symbols in full.  
+Bash: Read hierarchy_config_io in the 2026.11 PDK xschemrc.]*
+
+**User (mid-turn, 2026-11-27 23:59 UTC):**
+
+if the effort isn't too excessive (tell me why if so), make Xyce work in our testbenches. Remind me what the differences between ngspice and Xyce are.
+
+**Assistant:**
+
+Before deciding on Xyce I'll check whether it can be installed here without building it from source.
+
+*[Bash: Check apt for Xyce and the PDK's Xyce model path variable.]*
+
+**Assistant:**
+
+Xyce isn't packaged for this Ubuntu, so it would have to be built from source. I'll check how IIC-OSIC-TOOLS 2026.11 builds it and how many CPUs this container has.
+
+*[Bash: Check machine resources and how IIC builds Xyce/Trilinos.]*
+
+**Assistant:**
+
+Four CPUs, 15 GB of RAM and plenty of disk. IIC-OSIC-TOOLS builds Trilinos 12.12.1 and then Xyce 7.10.0 from source. I'll read their build script to reuse its flags.
+
+*[Bash: Read IIC's Xyce, Trilinos and ADMS build scripts.  
+Bash: Find the buildxyceplugin fix between 2026.10 and 2026.11.  
+Bash: Read IIC's sg13g2 Xyce plugin test.  
+Bash: Write the Xyce build script following IIC 2026.11.]*
+
+**User (mid-turn, 2026-11-28 00:00 UTC):**
+
+with schematics and testbench schematics, adapt IHP's.
+
+*[Bash: Build ADMS, Trilinos and Xyce in the background.  
+Bash: Look for IHP testbench schematics that use the IO cells.]*
+
+**Assistant:**
+
+IHP ships a testbench, `sg13g2_tests/sg13g2_IOPad_tb.sch`, plus a second set of pad symbols in `libs.tech/xschem/sg13g2_io/`. I'll read the testbench and how it references the pads and models.
+
+*[Bash: Read IHP's IO pad testbench and compare its symbol set.  
+Result: error (Exit code 1).  
+Bash: Pin order and geometry of IHP's primitive pad symbols, and their use in IHP's testbench.]*
+
+**User (mid-turn, 2026-11-28 00:01 UTC):**
+
+... and remind me how to get the 2026.11 docker image from github.
+
+*[Bash: Netlist IHP's IO pad testbench against the 2026.11 PDK and compare pad pin order.  
+Bash: Show the pad instance lines in IHP's testbench netlist.  
+Bash: Find image pull and start instructions in the IIC 2026.11 README.  
+Bash: List wires, labels and texts of the IOVdd testbench.  
+Bash: List component placements in both testbenches.  
+Bash: Rewire both testbenches to IHP's hierarchical pad symbols and drop the IO netlist include.]*
+
+**Assistant:**
+
+Now I'll delete your six primitive pad symbols, so the names resolve to IHP's, and netlist both testbenches against the 2026.11 tree.
+
+*[Bash: Delete the old pad symbols and netlist both testbenches against the 2026.11 PDK.  
+Result: error (Exit code 1).  
+Bash: Diff the rest of the testbench netlists and render the pad regions.  
+Read `/tmp/claude-0/-home-user/29f8f049-061e-5161-aecc-f18d4ac86917/scratchpad/render/new_esd_test_iopadanalog.png`.  
+Read `/tmp/claude-0/-home-user/29f8f049-061e-5161-aecc-f18d4ac86917/scratchpad/render/new_esd_test_iovdd.png`.]*
+
+**Assistant:**
+
+The rewiring is confirmed. Apart from the pad lines, the only change in either netlist is the removed `sg13g2_io.spi` include. Next I'll run both testbenches with ngspice-47 against the 2026.11 PDK.
+
+*[Bash: Run both ESD testbenches with ngspice against the 2026.11 PDK.  
+Bash: Run three variants of the IOVdd testbench to isolate the convergence failure.  
+Bash: Try standard convergence remedies on the IOVdd testbench.  
+Bash: Measure peak current and voltages with trap vs gear.]*
+
+**Assistant:**
+
+Positive `i(c1)` was the wrong sign: the discharge current flows out of C1, which is why your graph plots `0 i(c1) -`. I'll measure the minimum instead.
+
+*[Bash: Measure the peak discharge current with the correct sign.  
+Bash: Switch both testbenches to trap and check the Xyce build progress.]*
+
+**Assistant:**
+
+Trilinos is at 73 %. Meanwhile I'll check two things the Xyce launcher in your testbenches relies on: the executable name (`Xyce`) and the plugin location.
+
+*[Bash: How IIC 2026.11 provides the Xyce binary and IHP plugins.  
+Bash: Keep only the checker and IHP-vs-netlist report on master.  
+Write `/home/user/ihp-sg13g2-io/xschem/sg13g2_io_check/README.md`.]*
+
+**Assistant:**
+
+The README claims IHP's netlist variant runs with trap, but I only tested that variant with Gear. I'll run it with trap, which also shows whether the missing junction sizes change the result.
+
+*[Bash: Run the RC-clamp testbench on IHP's exact netlist with trap and compare.]*
+
+**Assistant:**
+
+Identical to every printed digit. I'll check whether the model even uses `ad/as` when they're given.
+
+*[Bash: See how the HV MOS subcircuit uses ad/as and pre_layout.  
+Bash: Read the HV NMOS subcircuit's junction-geometry logic.  
+Bash: Correct the ad/as statement in the checker README.]*
+
+**Assistant:**
+
+I'll commit the ngspice-verified state to `master` now and add the Xyce part once the build finishes.
+
+*[Bash: Commit and push the adapted testbenches; check build progress.  
+Bash: Check tool archive sizes against GitHub's file limit.  
+Write `/tmp/claude-0/-home-user/29f8f049-061e-5161-aecc-f18d4ac86917/scratchpad/prompt_claude-cloud-config_2026.11.md`.  
+Bash: Find how xschem selects simulator-specific blocks.  
+Bash: Read how the simulator_commands_shown symbol picks its simulator.  
+Bash: Read the format of the simulator_commands_shown symbol.  
+Bash: Read the rest of the symbol's format expression.  
+Bash: Netlist both testbenches for Xyce in batch mode.  
+Bash: Add Xyce models to the 2026.11 PDK tree and check build progress.  
+Bash: Check whether IHP's primitive pad symbols are still stale on the newest dev.  
+Bash: Write the IHP issue draft and index it.  
+Bash: Update the notes for the 2026.11 adaptation and push sudel_buecher.]*
+
+**Assistant:**
+
+I adapted both ESD testbenches to 2026.11 and verified them with ngspice. The Xyce part isn't done yet: Xyce itself is still compiling here, and I'll run your testbenches with it once the build finishes.
+
+## The testbenches on `master`
+
+**Changes:**
+- **Pad symbols:** I removed your six old pad symbols. The testbenches now place IHP's own pad symbols and schematics, which IIC-OSIC-TOOLS 2026.11 ships. I rewired the pad pins and dropped the `.include sg13g2_io.spi` lines; xschem now writes IHP's pad circuits into the netlist itself.
+- **Version:** the testbenches now need IIC-OSIC-TOOLS 2026.11.
+- **Wiring check:** every pad pin lands on the intended net, and nothing else in either netlist changed.
+- **Integration method:** both testbenches now use `.option method=trap` instead of Gear. Correctly wired, the RC-clamp testbench fails with Gear ("timestep too small") the moment the switch closes. It fails the same way with IHP's plain netlist and with the 2026.10 models, so it isn't a 2026.11 problem; it simply never ran correctly wired before. On the Analog pad, Gear and trap agree to within 0.3 %.
+
+**Results** (ngspice-47, the 2026.11 PDK):
+
+| testbench | peak ESD current | peak voltage | at 1.9 µs |
+|---|---|---|---|
+| IOPadAnalog | −1.31 A | pad 17.8 V, padres 15.9 V | pad ≈ 3.5 V |
+| IOPadIOVdd (RC clamp) | −1.31 A | iovdd 8.05 V, below 6 V after 82 ns | iovdd 1.90 V |
+
+**What was removed and what stays:**
+- **My redrawn schematics are gone from `master`.** The checker and its comparison of IHP's schematics with IHP's netlist stay in `xschem/sg13g2_io_check/`.
+- **A correction to what I said earlier:** IHP's schematics leaving out the junction sizes makes no difference. Without them, the transistor model computes the junction sizes itself, with the same formula that produced IHP's netlist values. The RC-clamp results are identical to the last printed digit either way.
+
+**IHP bug found:** IHP's own pad testbench (`sg13g2_IOPad_tb.sch`) is miswired the same way yours was. Its older pad symbols still use the pin order from before May, even on IHP's newest `dev`. There's an issue draft for IHP on `sudel_buecher`, not posted.
+
+## ngspice vs. Xyce
+
+| | ngspice | Xyce |
+|---|---|---|
+| Origin | SPICE3 lineage, open source | Sandia, written from scratch |
+| IHP device models | Compiled once with OpenVAF (`.osdi`), loaded by `.spiceinit` | Built as `buildxyceplugin` plugins, loaded with `-plugin` |
+| Model files | `libs.tech/ngspice/models` | `libs.tech/xyce/models`; partly different diode cards (`ibvl`/`nbvl`, different `vj`) |
+| Switch in your testbenches | `SW` model: abrupt, with hysteresis | `VSWITCH`: smooth transition |
+| Control | interactive `.control` scripts | batch only; `.print`, `.preprocess replaceground` |
+| Strengths | IHP's primary simulator, every model file exists, tight xschem integration | MPI-parallel for large post-layout netlists, harmonic balance, sampling and uncertainty analyses, an independent second opinion |
+
+If the two disagree on your testbenches, compare the inputs first: the diode files, the switch models and the integration method. Blame the simulator only after that.
+
+## Xyce here
+
+Xyce isn't packaged for Ubuntu, so I'm building it from source the same way IIC-OSIC-TOOLS 2026.11 does. Trilinos was at 86 % at the last check, and Xyce itself compiles after it. This costs machine time, not much effort, so it isn't excessive. The Xyce netlists of both testbenches are already written and correct. When the build finishes I'll compile the two IHP plugins, run both testbenches and compare with ngspice.
+
+## Prompt for `claude-cloud-config`
+
+The draft is in `/tmp/claude-0/-home-user/29f8f049-061e-5161-aecc-f18d4ac86917/scratchpad/prompt_claude-cloud-config_2026.11.md`. It covers:
+- tagging the current state as `iic-2026.10` instead of supporting both versions;
+- all tool versions of 2026.11 and the IHP PDK commit `63b8b4c4`;
+- Xyce as a separate archive, because of GitHub's 100 MB file limit;
+- the new ihp-sg13g2 environment;
+- what counts as done, with your two testbenches and the reference numbers above as the check;
+- when to stop and ask you.
+
+The two `[CHANGE IF YOU DISAGREE]` marks are my recommended defaults, for the sky130/gf180 PDK versions and for including Xyce.
+
+## Turn 9 (2026-11-28 00:14 UTC)
+
+**User:**
+
+commit the prompt draft to claude-cloud-config sudel_buecher
+
+*[Bash: Check out claude-cloud-config's sudel_buecher as its worktree.]*
+
+**Assistant:**
+
+The branch files notes in `sudelbuecher/notes/` and has no place for prompts, so the draft goes there as a dated file, with a header that marks it as a draft prompt.
+
+*[Bash: Commit the prompt draft to claude-cloud-config sudel_buecher and push.]*
+
+**Assistant:**
+
+I committed the prompt draft to the `sudel_buecher` branch of `claude-cloud-config` as `sudelbuecher/notes/2026-11-28_prompt_move_to_iic_2026.11.md` and pushed it. Before you hand it to a new session, a short header asks you to:
+- fill in the branch it should work on;
+- check the two `[CHANGE IF YOU DISAGREE]` decisions (the sky130/gf180 PDK versions, and including Xyce).
+
+That branch has no folder for prompts, so I put it under `notes/` with the date.
+
+Xyce is still building in the background. When it finishes, I'll compile the two IHP plugins, run both of your testbenches with Xyce and compare with the ngspice numbers.
+
+*[Task notification: Background command "Build ADMS, Trilinos and Xyce in the background" completed (exit code 0).  
+Bash: Check the Xyce build result.]*
+
+**Assistant:**
+
+Xyce 7.10 built in about 25 minutes (85 MB installed). Next, the two IHP plugins, built with the PDK's own `adms-compile-va.sh`.
+
+*[Bash: Read the PDK's Xyce plugin build script.  
+Bash: Build the IHP Xyce plugins with the PDK script.]*
+
+**Assistant:**
+
+Both plugins built in two minutes. Now the Xyce runs. I'll add `.measure` statements to copies of the Xyce netlists, so Xyce reports the same quantities I measured with ngspice.
+
+*[Bash: Run both testbenches with Xyce and the IHP plugins, with measurements.  
+Bash: Compare the IOPadAnalog DC I-V curve in ngspice and Xyce.  
+Bash: Compare single devices of the P clamp path in ngspice and Xyce.  
+Bash: Compare the JUNCAP2 parameters of the HV PMOS in the ngspice and Xyce model files.]*
+
+**Assistant:**
+
+My grep matched other model cards, so that comparison doesn't count. I'll extract the HV PMOS model card from each simulator's parameter file and diff them parameter by parameter.
+
+*[Bash: Diff the HV MOS model cards of ngspice and Xyce.  
+Bash: Zero the junction/well resistances in a copy of the ngspice card and rerun.  
+Bash: Write the model-card issue draft and the Xyce section of the notes.]*
+
+**Assistant:**
+
+Now I'll rebuild the chat log, so it includes today's turns, and push `sudel_buecher`.
+
+*[Bash: Rebuild and verify the chat log, commit and push sudel_buecher.]*
 
 ---
 
-*[End of the export: the last record on the live path is 5fe8d9d3-a063-45e2-bfdb-a71a1843bfa6 (2026-11-27 23:53 UTC). Later turns are not included.]*
+*[End of the export: the last record on the live path is cee1fb6b-fe05-4ee9-9e61-92a42163d40c (2026-11-28 00:30 UTC). Later turns are not included.]*
